@@ -7,12 +7,20 @@ One English-learning video a day, from script to scheduled YouTube upload, with 
 Runs on GitHub Actions, so no computer needs to stay on.
 
 ## Features
-- One call to Gemini returns script, title, description and tags, so they always match
-- Past titles are sent back to Gemini so stories do not repeat
+- 20 to 30 minute stories: Gemini plans the plot, then writes it chapter by chapter
+- Random genre, setting, hero, problem and twist; plans too close to an earlier story are rejected (`data/stories.json`)
+- Google Chirp 3 HD voices
 - Word-by-word highlighted captions, using the original script text
 - Level rotates daily: beginner, intermediate, advanced
 - One upload per day, even if the job is run twice (`data/history.json`)
 - Fails loudly: a broken run turns the workflow red
+
+## Run on Windows (Anaconda Prompt)
+```bat
+setup_windows.bat     :: once
+run_local.bat         :: makes one video in output\, uploads nothing
+```
+Fill in `.env` and put `tts_service_account.json` in `credentials\` first. Upload with `python main.py`.
 
 ## Setup
 

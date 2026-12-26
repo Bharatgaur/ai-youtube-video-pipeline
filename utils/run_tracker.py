@@ -20,15 +20,28 @@ def load_history() -> list:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_stories() -> list:
+    path = settings.STORIES_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def record_story(title: str, logline: str) -> None:
+    """Saved for every story, uploaded or not, so none is told twice."""
+    stories = load_stories() + [{"title": title, "logline": logline}]
+    _save(settings.STORIES_FILE, stories)
+
+
+def _save(path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 def already_uploaded(day: date, video_format: str) -> dict | None:
     return next((h for h in load_history()
                  if h["date"] == day.isoformat() and h["format"] == video_format), None)
 
 
 def record_upload(entry: dict) -> None:
-    history = load_history() + [entry]
-    path = settings.HISTORY_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    _save(settings.HISTORY_FILE, load_history() + [entry])

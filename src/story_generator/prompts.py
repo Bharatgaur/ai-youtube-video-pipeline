@@ -1,34 +1,47 @@
-"""One prompt per video, so the title, description and script all match."""
+"""Two steps: plan the whole story, then write it chapter by chapter."""
 
-PROMPT = """You are {host}, an English teacher on the YouTube channel "{channel}".
-Write one complete {kind} for {level} English learners.
+PLAN = """You are planning a NEW story for "{channel}", a YouTube channel for {level} English learners.
+The narrator is {host}. The finished video is about {minutes} minutes long.
 
-Theme for today: "{topic}"
-Lesson style: {style}
-Length of the script: {words} words.
+Use these ingredients:
+- genre: {genre}
+- setting: {setting}
+- main character: {hero}
+- problem: {problem}
+- turning point: {twist}
 
-{structure}
-
-Rules for the script:
-- Spoken English only: no markdown, headings, emojis or stage directions.
-- Vocabulary and sentence length must suit {level} learners.
-- Make it original, with a specific character, place and detail. Do not reuse these earlier titles or plots:
+The story must be clearly different from all of these earlier stories (different plot, names and message):
 {recent}
 
-Also write:
-- title: specific to this story (not generic like "English Practice"), under 70 characters, no clickbait.
-- description: 3-5 sentences saying what happens and what the viewer will practise.
-- tags: 8-12 short search tags.
-- thumbnail_text: 2-5 words for the thumbnail.
+Reply with JSON only, with these keys:
+- title: specific to this story, under 70 characters, no clickbait
+- logline: one sentence summing up the plot
+- characters: list of character names with a short description each
+- chapters: list of exactly {chapters} strings, each saying what happens in that chapter
+- description: 3-5 sentences for YouTube
+- tags: 8-12 short search tags
+- thumbnail_text: 2-5 words"""
 
-Reply with JSON only, with keys: title, description, tags, thumbnail_text, script."""
+CHAPTER = """You are {host}, narrating a story for {level} English learners.
+Story plan: {plan}
 
-STRUCTURE = {
-    "long": "Structure: a short warm greeting, then a story with dialogue, then five useful words "
-            "explained, then two questions for the comments and a brief goodbye.",
-    "short": "Structure: a one-sentence hook, one tiny scene or speaking tip, then one question for the comments.",
-}
+Story so far:
+{so_far}
 
-STYLES = ["a heartwarming story", "a funny misunderstanding", "a small mystery",
-          "a conversation at work", "a travel problem that gets solved",
-          "a lesson learned from a mistake", "a surprising act of kindness"]
+Write chapter {number} of {total}: {outline}
+About {words} words. {position}
+
+Rules: spoken English only, with plenty of dialogue. No markdown, headings, chapter numbers,
+emojis or stage directions. Vocabulary and sentence length must suit {level} learners.
+Do not repeat earlier events or sentences."""
+
+SHORT = """You are {host}. Write a YouTube Short (90-110 words) for {level} English learners:
+a one-sentence hook, one tiny scene about {hero} at {setting} who {problem}, then one question.
+It must differ from these earlier titles:
+{recent}
+Spoken English only. Reply with JSON only, keys: title, logline, description, tags, thumbnail_text, script."""
+
+FIRST = "Open with a short warm greeting and pull the listener into the story."
+MIDDLE = "Continue directly from where the story stopped. No greeting."
+LAST = ("Finish the story. Then explain five useful words from it, ask two questions for the comments "
+        "and say a brief goodbye.")

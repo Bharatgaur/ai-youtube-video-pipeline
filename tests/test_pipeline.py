@@ -9,30 +9,57 @@ import pytest
 import main
 from config.language_config import LANGUAGE_CONFIG
 from config.settings import settings
-from src.story_generator.generator import build_prompt, parse_lesson
+from src.story_generator import generator
 from src.video_generator import renderer
 from src.youtube_uploader import uploader
 from utils import run_tracker
 from utils.run_tracker import IST
 from utils.text_utils import chunk_text_by_bytes, fit_tags
 
-LESSON = {"title": "The Lost Ticket at Pune Station", "description": "Riya loses her ticket.",
+LESSON = {"logline": "Riya loses her ticket at the station",
+          "title": "The Lost Ticket at Pune Station", "description": "Riya loses her ticket.",
           "tags": ["english story"] * 3 + [f"long search tag number {i}" for i in range(40)],
           "thumbnail_text": "The lost ticket",
           "script": "Hello friends. Riya looked in her bag. Where is my ticket? She asked the guard for help."}
 CFG = LANGUAGE_CONFIG["english"]
 
 
-def test_prompt_builds_for_every_level_and_format():
-    for level in CFG["levels"]:
-        for fmt in ("long", "short"):
-            text = build_prompt("english", CFG, level, fmt, 5, [{"title": "Old one"}])
-            assert "Old one" in text and "{" not in text
+def fake_gemini(plans, chapter_words):
+    plans = list(plans)
+
+    def ask(prompt, as_json):
+        if as_json:
+            return json.dumps(plans.pop(0))
+        return "word " * chapter_words
+    return ask
 
 
-def test_parse_rejects_incomplete_reply():
+def plan_reply(title, logline):
+    return {"title": title, "logline": logline, "description": "d", "tags": ["a"],
+            "thumbnail_text": "t", "chapters": ["x"] * 6}
+
+
+def test_repeat_story_is_planned_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "STORIES_FILE", tmp_path / "stories.json")
+    run_tracker.record_story("The Lost Ticket", "Riya loses her train ticket at Pune station")
+    monkeypatch.setattr(generator, "ask_gemini", fake_gemini(
+        [plan_reply("The Lost Ticket", "Something else entirely"),
+         plan_reply("The Night Bakery", "A baker hears a song every midnight")], 600))
+    lesson = generator.generate_lesson("english", CFG, "advance", "long")
+    assert lesson["title"] == "The Night Bakery"
+    assert len(lesson["script"].split()) == 3600
+
+
+def test_short_story_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "STORIES_FILE", tmp_path / "stories.json")
+    monkeypatch.setattr(generator, "ask_gemini", fake_gemini([plan_reply("A", "b c d")], 100))
+    with pytest.raises(RuntimeError, match="too short"):
+        generator.generate_lesson("english", CFG, "advance", "long")
+
+
+def test_incomplete_reply_is_rejected():
     with pytest.raises(ValueError):
-        parse_lesson(json.dumps({"title": "x"}))
+        generator.parse_json(json.dumps({"title": "x"}), ("title", "logline"))
 
 
 def test_one_level_per_day_rotates():
@@ -67,6 +94,8 @@ def test_full_run_uploads_once_per_day(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "OUTPUT_DIR", tmp_path / "out")
     monkeypatch.setattr(settings, "HISTORY_FILE", tmp_path / "history.json")
     monkeypatch.setattr(settings, "VIDEO_FORMAT", "long")
+    monkeypatch.setattr(settings, "STORIES_FILE", tmp_path / "stories.json")
+    monkeypatch.setattr(settings, "MIN_MINUTES", 0)
     calls = []
 
     def fake_voice(text, voice, out):

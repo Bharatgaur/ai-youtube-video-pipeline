@@ -6,11 +6,10 @@ LANGUAGE_CONFIG = {
         "level_labels": {"beginner": "Beginner", "intermediate": "Intermediate", "advance": "Advanced"},
         "host_names": {"beginner": "Emma", "intermediate": "Olivia", "advance": "Sophia"},
         "tts_voice": {
-            "beginner": ("en-US-Wavenet-F", 0.75),
-            "intermediate": ("en-US-Wavenet-C", 0.85),
-            "advance": ("en-US-Wavenet-E", 0.95),
+            "beginner": ("en-US-Chirp3-HD-Leda", 0.85),
+            "intermediate": ("en-US-Chirp3-HD-Aoede", 0.92),
+            "advance": ("en-US-Chirp3-HD-Kore", 1.0),
         },
-        "words": {"long": "900-1200", "short": "90-110"},
         "youtube": {
             "category_id": "27",
             "default_language": "en",

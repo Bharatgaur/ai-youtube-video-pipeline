@@ -21,7 +21,7 @@ concurrency:
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,6 +45,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT }}
+          STORY_MINUTES: ${{ vars.STORY_MINUTES }}
           PUBLISH_TIME_IST: ${{ vars.PUBLISH_TIME_IST }}
           MODE: ${{ inputs.mode }}
         run: |
@@ -58,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.json
+          git add data/
           git diff --cached --quiet || (git commit -m "chore: record daily upload" && git push)
       - name: Keep test video
         if: inputs.mode == 'skip-upload'

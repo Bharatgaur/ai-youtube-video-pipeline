@@ -14,7 +14,7 @@ from datetime import datetime
 from config.language_config import LANGUAGE_CONFIG
 from config.settings import settings
 from utils.logger import setup_logger
-from utils.run_tracker import already_uploaded, record_upload, today_ist
+from utils.run_tracker import already_uploaded, record_story, record_upload, today_ist
 
 logger = setup_logger("videogen", settings.LOG_DIR / "pipeline.log")
 
@@ -38,7 +38,7 @@ def run(skip_upload=False, force=False, day=None):
         logger.info(f"Already uploaded today: https://youtu.be/{done['video_id']} (nothing to do)")
         return done["video_id"]
 
-    from src.audio_generator.tts_engine import synthesize
+    from src.audio_generator.tts_engine import duration_minutes, synthesize
     from src.story_generator.generator import generate_lesson
     from src.thumbnail_generator.thumbnailer import make_thumbnail
     from src.video_generator.renderer import render
@@ -49,14 +49,21 @@ def run(skip_upload=False, force=False, day=None):
 
     out = settings.OUTPUT_DIR
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"{day:%Y%m%d}_{level}_{video_format}"
+    stem = f"{day:%Y%m%d}_{datetime.now():%H%M%S}_{level}_{video_format}"   # never overwrites
 
     logger.info(f"1/5 Script ({level}, {video_format})")
-    lesson = generate_lesson("english", cfg, level, video_format, number)
+    lesson = generate_lesson("english", cfg, level, video_format)
     (out / f"{stem}.txt").write_text(f"{lesson['title']}\n\n{lesson['script']}", encoding="utf-8")
 
     logger.info("2/5 Voice")
     audio = synthesize(lesson["script"], cfg["tts_voice"][level], out / f"{stem}.mp3")
+    if not short:
+        minutes = duration_minutes(audio)
+        logger.info(f"    narration: {minutes:.1f} minutes")
+        if minutes < settings.MIN_MINUTES:
+            raise RuntimeError(f"Narration is only {minutes:.1f} minutes. Raise STORY_MINUTES and run again.")
+
+    record_story(lesson["title"], lesson["logline"])
 
     logger.info("3/5 Video")
     video = render(lesson["script"], audio, out / f"{stem}.mp4", short,

@@ -41,6 +41,9 @@ class Settings:
     WHISPER_MODEL = _env("WHISPER_MODEL", "base")
     VIDEO_FORMAT = _env("VIDEO_FORMAT", "long")      # long | short
     PUBLISH_TIME_IST = _env("PUBLISH_TIME_IST", "19:30")
+    STORY_MINUTES = int(_env("STORY_MINUTES", "25"))     # aim
+    MIN_MINUTES = 20                                     # never publish shorter than this
+    STORIES_FILE = ROOT_DIR / "data" / "stories.json"    # every story ever made
     VIDEO_FPS = 24
     API_MAX_RETRIES = 3
 

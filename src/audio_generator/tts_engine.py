@@ -1,6 +1,7 @@
 """Stage 2: Google Cloud Text-to-Speech -> one MP3."""
 import logging
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -45,6 +46,14 @@ def synthesize(text: str, voice_cfg: tuple, out_path: Path) -> Path:
     for part in parts:
         part.unlink()
     return out_path
+
+
+def duration_minutes(audio: Path) -> float:
+    """Read the length from FFmpeg's own report (works without ffprobe)."""
+    report = subprocess.run([settings.FFMPEG_PATH, "-i", str(audio)], capture_output=True,
+                            text=True, errors="replace").stderr
+    h, m, s = re.search(r"Duration: (\d+):(\d+):([\d.]+)", report).groups()
+    return int(h) * 60 + int(m) + float(s) / 60
 
 
 def concat(parts: list[Path], out_path: Path) -> None:
