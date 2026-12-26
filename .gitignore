@@ -1,0 +1,18 @@
+# Secrets
+.env
+credentials/
+client_secret*.json
+*service_account*.json
+*token*.json
+*.pkl
+
+# Generated
+output/
+logs/
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+.DS_Store
+Thumbs.db

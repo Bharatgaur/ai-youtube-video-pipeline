@@ -1,0 +1,69 @@
+name: Daily video
+
+on:
+  schedule:
+    - cron: "17 4 * * *"        # 09:47 IST. The video goes public at PUBLISH_TIME_IST.
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        default: upload
+        options: [upload, skip-upload, check]
+
+permissions:
+  contents: write               # to save data/history.json
+
+concurrency:
+  group: daily-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+      - name: Write credential files
+        env:
+          TTS_SA: ${{ secrets.GOOGLE_TTS_SA_JSON }}
+          YT_TOKEN: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          mkdir -p credentials
+          printf '%s' "$TTS_SA" > credentials/tts_service_account.json
+          printf '%s' "$YT_TOKEN" > credentials/youtube_token.json
+      - name: Run
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          VIDEO_FORMAT: ${{ vars.VIDEO_FORMAT }}
+          PUBLISH_TIME_IST: ${{ vars.PUBLISH_TIME_IST }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            check)       python main.py --check ;;
+            skip-upload) python main.py --skip-upload ;;
+            *)           python main.py ;;
+          esac
+      - name: Save upload history
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.json
+          git diff --cached --quiet || (git commit -m "chore: record daily upload" && git push)
+      - name: Keep test video
+        if: inputs.mode == 'skip-upload'
+        uses: actions/upload-artifact@v7
+        with:
+          name: video
+          path: output/*.mp4
+          retention-days: 3
